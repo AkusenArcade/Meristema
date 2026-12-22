@@ -402,7 +402,10 @@ return g.window {
         padding_y = look.margin_edge,
         catch = true,
         on_key = key,
-        on_size = function(w: number, h: number) area.value = { w = w, h = h } end,
+        on_size = function(w: number, h: number)
+            area.value = { w = w, h = h }
+            if w > 0 and h > 0 then cells.keypad_start() end
+        end,
         on_move = function() active() end,
         on_press = function() active() end,
         tape_view,

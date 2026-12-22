@@ -105,6 +105,7 @@ local PAD_X, PAD_TOP, PAD_BOTTOM = SHADOW_BLUR, SHADOW_BLUR - SHADOW_Y, SHADOW_B
 local keypad_there = g.signal(false)
 local keypad_grown = g.signal(false)
 local keypad_leaving: any = nil
+local dismissed_once = false
 local function keypad_show()
     if keypad_leaving then
         keypad_leaving:stop()
@@ -122,10 +123,21 @@ local function keypad_hide()
     end)
 end
 function M.keypad_open(): boolean return config.get("keypad") end
+-- From what is seen: shown, it closes; not shown (closed, or taken away
+-- by the compositor while it was meant open), it opens.
 function M.toggle_keypad()
-    local on = not config.get("keypad")
+    local on = not g.untracked(function() return keypad_grown.value end)
     config.set("keypad", on)
     if on then keypad_show() else keypad_hide() end
+end
+-- Open as Meristema starts, if it was left open: once the window is laid
+-- out at its size (a popup asked before its window is mapped is lost, the
+-- button lit over nothing: Akusen, 2026-12-22).
+local started = false
+function M.keypad_start()
+    if started then return end
+    started = true
+    if g.untracked(M.keypad_open) then g.after(0.1, keypad_show) end
 end
 -- Back after the compositor took it away (the window hidden and shown).
 function M.keypad_wake()
@@ -213,9 +225,16 @@ function M.keypad(t: { [string]: any }): (any, any)
         grab = false,
         offset = { x = 0, y = KEYPAD_GAP - PAD_TOP },
         present = function() return keypad_there.value end,
+        -- Taken away by the compositor while meant open: asked again a
+        -- moment later, once (a compositor that closes it as its window
+        -- settles); after that, at the next touch of the window.
         on_dismiss = function()
             keypad_grown.value = false
             keypad_there.value = false
+            if config.get("keypad") and not dismissed_once then
+                dismissed_once = true
+                g.after(0.3, M.keypad_wake)
+            end
         end,
         g.box {
             width = function() return t.width() + PAD_X * 2 end,
@@ -231,16 +250,15 @@ function M.keypad(t: { [string]: any }): (any, any)
         id = "keypad",
         name = "Keypad",
         glyph = "keypad",
-        lit = function() return config.get("keypad") end,
+        lit = function() return keypad_grown.value end,
         on_click = function() M.toggle_keypad() end,
         props = {
             backdrop_blur = look.glass_blur,
-            opacity = function() return if t.awake() or config.get("keypad") then 1 else 0 end,
+            opacity = function() return if t.awake() or keypad_grown.value then 1 else 0 end,
             transition = { opacity = "ui_change" },
             on_hover = function(inside: boolean) t.on_hold(inside) end,
         },
     }
-    if g.untracked(M.keypad_open) then g.after(0, keypad_show) end
     return popup, button
 end
 
