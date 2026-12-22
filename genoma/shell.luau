@@ -382,8 +382,9 @@ end
 return g.window {
     title = "Meristema",
     app_id = "dev.akusen.meristema",
+    -- With the keypad under it, both fit a 1080 screen (with a bar).
     width = 420,
-    height = 560,
+    height = 440,
     min = { 360, 280 },
     on_close = function()
         main.stop()

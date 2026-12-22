@@ -94,10 +94,12 @@ local KEYS = {
 local TYPES = { ["√"] = "sqrt(", ["÷"] = "/", ["×"] = "*", ["−"] = "-", ["π"] = "pi", ["to"] = " to " }
 M.KEYPAD_H = KEY_H * 5 + KEY_GAP * 4 + KEY_PAD * 2
 -- The keypad's distance from the window, and the room its popup keeps
--- round it for the floating shadow (--shadow-float: 0 24px 52px), as the
--- floating window's own.
+-- round it for its shadow: shorter than the floating one (0 24px 52px),
+-- whose room below would push the keypad back over the line on a 1080
+-- screen (the compositor slides a popup that does not fit; Akusen,
+-- 2026-12-22). The window's own floating shadow is the compositor's.
 local KEYPAD_GAP = look.margin_edge
-local SHADOW_Y, SHADOW_BLUR = 24, 52
+local SHADOW_Y, SHADOW_BLUR = 8, 20
 local PAD_X, PAD_TOP, PAD_BOTTOM = SHADOW_BLUR, SHADOW_BLUR - SHADOW_Y, SHADOW_BLUR + SHADOW_Y
 
 -- Shown (the popup there) and grown (its keys out): apart, so it opens

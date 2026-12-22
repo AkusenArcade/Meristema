@@ -144,7 +144,7 @@ division by zero, a runaway) and compares answers, under `it_IT` and
 └──────────────────────────────────────────┘
 ```
 
-- Window 420 × 560 by default, min 300 × 240. Opaque ground, the tape
+- Window 420 × 440 by default (with the keypad under it, both fit a 1080 screen), min 360 × 280. Opaque ground, the tape
   scrolls; the newest entry sits just over the line.
 - The line in the expressive font at 20, the preview answer in the
   technical font at 15, faint, right-aligned under it. On Enter the preview
