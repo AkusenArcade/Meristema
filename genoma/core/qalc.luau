@@ -236,6 +236,10 @@ function M.start(name: string): any
     -- kept for a qalc started again.
     function self.set(_: any, option: string, value: string)
         local line = `set {option} {value}`
+        -- The last word on an option is the one kept.
+        for i = #kept, 1, -1 do
+            if string.sub(kept[i], 1, #option + 5) == `set {option} ` then table.remove(kept, i) end
+        end
         table.insert(kept, line)
         table.insert(queue, { line = line, raw = true })
         send()

@@ -8,6 +8,8 @@ g.icon_dir(g.dir)
 local qalc = require("core/qalc")
 local tape = require("core/tape")
 local look = require("ui/look")
+local config = require("core/config")
+local cells = require("ui/cells")
 
 local clipboard = require("@genoma/clipboard")
 
@@ -15,6 +17,16 @@ local clipboard = require("@genoma/clipboard")
 
 local main = qalc.start("main")
 local preview = qalc.start("preview")
+
+-- Meristema's settings, told to both before anything is asked.
+local function tell_settings()
+    for _, engine in { main, preview } do
+        engine:set("angle", config.get("angle"))
+        engine:set("max decimals", tostring(config.get("decimals")))
+    end
+end
+tell_settings()
+tape.set_keep(config.get("keep"))
 
 -- What the tape defined, told again to both: `x` means what it meant.
 for _, sum in tape.definitions() do
@@ -161,6 +173,27 @@ end
 
 -- ---- The tape ----------------------------------------------------------------------
 
+local area = g.signal({ w = 0, h = 0 })
+-- How tall the line and its answer are: the cells open above them.
+local line_h = g.signal(80)
+
+-- The buttons come with the pointer (or a touch) and go 2 s after it stops;
+-- over them, or with a cell open, they stay.
+local REST = 2
+local awake = g.signal(false)
+local held = g.signal(false)
+local sleeping: any = nil
+local function active()
+    if sleeping then sleeping:stop() end
+    if not g.untracked(function() return awake.value end) then awake.value = true end
+    sleeping = g.after(REST, function()
+        sleeping = nil
+        awake.value = false
+    end)
+end
+local function out(): boolean return awake.value or held.value or cells.open.value ~= "" end
+local function hold(inside: boolean) held.value = inside end
+
 local ROW = 40
 local tape_width = g.signal(0)
 local tape_height = g.signal(0)
@@ -170,7 +203,18 @@ local function one_line(s: string): string return (string.gsub(s, "\n+", "; ")) 
 
 
 
-local function row(item: () -> tape.Entry, _: () -> number): any
+-- How far the tape is scrolled from its top.
+local scrolled = g.signal(0)
+-- An entry's menu, under it (over it, where there is no room below): where
+-- the row is, from its place, the tape's height and how far it is scrolled.
+local function menu_at(e: tape.Entry, index: number, x: number)
+    local list_h = math.min(#g.untracked(function() return tape.entries.value end) * ROW, g.untracked(function() return tape_height.value end))
+    local top = look.margin_edge + g.untracked(function() return tape_height.value end) - list_h
+        + (index - 1) * ROW - g.untracked(function() return scrolled.value end)
+    cells.show_entry(e, look.margin_edge + x, top + ROW)
+end
+
+local function row(item: () -> tape.Entry, index: () -> number): any
     local over = g.signal(false)
     return g.capsule {
         height = ROW,
@@ -186,12 +230,12 @@ local function row(item: () -> tape.Entry, _: () -> number): any
         transition = { fill = "ui_change", offset_y = "rise" },
         offset_y = function() return if rising.value == item().id then ROW else 0 end,
         on_hover = function(on: boolean) over.value = on end,
-        -- A right click, or a long press, copies the answer.
-        on_click = function(button: number)
-            if button == 273 then copy(g.untracked(item).answer) end
+        -- A right click, or a long press, opens its menu under the entry.
+        on_click = function(button: number, x: number)
+            if button == 273 then menu_at(g.untracked(item), g.untracked(index), x) end
         end,
-        on_long_press = function()
-            copy(g.untracked(item).answer)
+        on_long_press = function(x: number)
+            menu_at(g.untracked(item), g.untracked(index), x)
             return true
         end,
         -- The sum, as it was typed: a click puts it back in the line.
@@ -246,16 +290,49 @@ local tape_view = g.box {
         row = row,
         row_height = ROW,
         reveal = function() return #tape.entries.value end,
+        on_scroll = function(offset: number) scrolled.value = offset end,
     },
 }
 
 -- ---- The window ------------------------------------------------------------------
+
+-- The keypad types into the line, at its end.
+local keypad_cell, keypad_button = cells.keypad {
+    type = function(text: string)
+        walking = nil
+        set_line(g.untracked(function() return line.value end) .. text)
+    end,
+    back = function()
+        local l = g.untracked(function() return line.value end)
+        local cut = utf8.offset(l, -1)
+        set_line(if cut then string.sub(l, 1, cut - 1) else "")
+    end,
+    enter = function() submit(g.untracked(function() return line.value end)) end,
+    awake = out,
+    on_hold = hold,
+    line_h = function() return line_h.value end,
+}
+local settings_cell, settings_button = cells.settings {
+    awake = out,
+    on_hold = hold,
+    line_h = function() return line_h.value end,
+    -- The line's answer again, in the new angles or decimals.
+    on_change = function()
+        tell_settings()
+        ask_preview(g.untracked(function() return line.value end))
+    end,
+}
 
 local function key(name: string, _: string?, mods: any)
     if mods.logo then return end
     if name == "Up" then walk(-1)
     elseif name == "Down" then walk(1)
     elseif name == "Escape" then
+        -- The nearest first: an open cell, then the line.
+        if g.untracked(function() return cells.open.value end) ~= "" then
+            cells.close()
+            return
+        end
         walking = nil
         set_line("")
     elseif mods.ctrl and name == "l" then
@@ -288,7 +365,7 @@ return g.window {
     app_id = "dev.akusen.meristema",
     width = 420,
     height = 560,
-    min = { 300, 240 },
+    min = { 360, 280 },
     on_close = function()
         main.stop()
         preview.stop()
@@ -305,6 +382,9 @@ return g.window {
         padding_y = look.margin_edge,
         catch = true,
         on_key = key,
+        on_size = function(w: number, h: number) area.value = { w = w, h = h } end,
+        on_move = function() active() end,
+        on_press = function() active() end,
         tape_view,
         -- Where the tape ends and the line begins.
         g.capsule {
@@ -318,7 +398,8 @@ return g.window {
         g.box {
             direction = "column",
             align = "stretch",
-            padding_x = function() return look.margin_edge + look.gap end,
+            padding_x = cells.ROOM,
+            on_size = function(_: number, h: number) line_h.value = h end,
             padding_y = look.gap,
             gap = 4,
             g.field {
@@ -353,7 +434,7 @@ return g.window {
                     size = look.font_preview,
                     tabular = true,
                     ellipsize = "start",
-                    max_width = function() return math.max(60, tape_width.value - look.gap * 2) end,
+                    max_width = function() return math.max(60, area.value.w - cells.ROOM * 2) end,
                     color = function()
                         local s = shown.value
                         if note.value == "" and s.refused ~= "" and s.of == line.value then return look.alert() end
@@ -362,5 +443,10 @@ return g.window {
                 },
             },
         },
+        keypad_cell,
+        keypad_button,
+        settings_cell,
+        settings_button,
+        cells.entry_menu { area = function() return area.value end, copy = copy },
     },
 }

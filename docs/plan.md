@@ -1,7 +1,8 @@
 # Meristema — plan
 
 Status: planned 2026-12-22, with Akusen's four choices (§8). Phases 0
-(repo), 1 (engine) and 2 (window) built the same day.
+(repo), 1 (engine), 2 (window) and 3 (keypad, settings, the entry's menu)
+built the same day.
 
 ## 1. What it is
 
@@ -148,9 +149,10 @@ division by zero, a runaway) and compares answers, under `it_IT` and
   technical font at 15, faint, right-aligned under it. On Enter the preview
   becomes the tape's last answer: the same text moves up to its place,
   solid.
-- Keypad and settings buttons are round, 40, in the bottom corners, present
-  only with the pointer or a touch (as Fitocromo's controls), so a window at
-  rest is tape and line.
+- Keypad and settings buttons are round, 40, beside the line, which keeps
+  clear of them; they come only with the pointer or a touch (as Fitocromo's
+  controls), so a window at rest is tape and line. Their cells open above
+  the line, so what is typed and its answer stay in sight.
 
 ## 6. Memory and speed
 

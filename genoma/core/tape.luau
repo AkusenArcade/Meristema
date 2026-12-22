@@ -42,8 +42,13 @@ do
     M.entries.value = loaded
 end
 
+-- Whether the tape outlives the window (the settings' KEEP THE TAPE): off,
+-- the file is emptied and the tape lives only as long as the window.
+local keeping = true
+
 local saving: any = nil
 local function save()
+    if not keeping then return end
     if saving then saving:stop() end
     saving = g.after(0.4, function()
         saving = nil
@@ -54,6 +59,20 @@ local function save()
         -- g.file makes the folder it is missing.
         file:write(g.to_json(out, true))
     end)
+end
+
+function M.set_keep(on: boolean)
+    if on == keeping then return end
+    keeping = on
+    if on then
+        save()
+    else
+        if saving then
+            saving:stop()
+            saving = nil
+        end
+        file:write("[]\n")
+    end
 end
 
 function M.add(sum: string, answer: string, defines: boolean): Entry
@@ -77,22 +96,27 @@ function M.remove(id: number)
 end
 
 -- The tape emptied; what it held is kept until the next sum, to be put
--- back (`M.restore`).
+-- back (`M.restore`). `can_restore` says whether there is one.
 local cleared: { Entry }? = nil
+M.can_restore = g.signal(false)
 function M.clear()
     cleared = g.untracked(function() return M.entries.value end)
     M.entries.value = {}
+    M.can_restore.value = true
     save()
 end
 function M.restore(): boolean
     if not cleared then return false end
     M.entries.value = cleared :: { Entry }
     cleared = nil
+    M.can_restore.value = false
     save()
     return true
 end
-function M.can_restore(): boolean return cleared ~= nil end
-function M.forget_cleared() cleared = nil end
+function M.forget_cleared()
+    cleared = nil
+    M.can_restore.value = false
+end
 
 -- The last answer, for `ans` in a preview ("" with an empty tape).
 function M.last(): string

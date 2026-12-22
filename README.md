@@ -25,12 +25,17 @@ Needs `genoma` and `libqalculate` (its `qalc`).
 | Enter | the sum goes into the tape |
 | Enter on an empty line | copies the last answer |
 | Up / Down | the tape's sums back into the line |
-| Escape | empties the line |
 | Ctrl+L | empties the tape |
 | Click a sum | puts it back in the line |
 | Click an answer | adds it to the line |
-| Right click, long press | copies the answer |
+| Right click, long press | the entry's menu: copy the answer or the sum, remove it |
+| Escape | closes what is open, then empties the line |
 
 `ans` is the last answer; `x := 7` and `f(x) := x^2` define names for what
 follows, kept across restarts with the tape (`~/.local/state/meristema`).
 A line starting with `to` converts the last answer (`to cm`).
+
+With the pointer (or a touch) two buttons come beside the line: the keypad,
+for a touchscreen, bottom left; the settings, bottom right: angles in
+degrees or radians, how many decimals an answer shows, whether the tape is
+kept, and clearing it (put back until the next sum).
