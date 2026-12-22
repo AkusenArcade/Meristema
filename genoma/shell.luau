@@ -174,7 +174,7 @@ end
 -- ---- The tape ----------------------------------------------------------------------
 
 local area = g.signal({ w = 0, h = 0 })
--- How tall the line and its answer are: the cells open above them.
+-- How tall the line and its answer are: the settings open above them.
 local line_h = g.signal(80)
 
 -- The buttons come with the pointer (or a touch) and go 2 s after it stops;
@@ -184,6 +184,7 @@ local awake = g.signal(false)
 local held = g.signal(false)
 local sleeping: any = nil
 local function active()
+    cells.keypad_wake()
     if sleeping then sleeping:stop() end
     if not g.untracked(function() return awake.value end) then awake.value = true end
     sleeping = g.after(REST, function()
@@ -297,7 +298,7 @@ local tape_view = g.box {
 -- ---- The window ------------------------------------------------------------------
 
 -- The keypad types into the line, at its end.
-local keypad_cell, keypad_button = cells.keypad {
+local keypad_popup, keypad_button = cells.keypad {
     type = function(text: string)
         walking = nil
         set_line(g.untracked(function() return line.value end) .. text)
@@ -310,12 +311,14 @@ local keypad_cell, keypad_button = cells.keypad {
     enter = function() submit(g.untracked(function() return line.value end)) end,
     awake = out,
     on_hold = hold,
-    line_h = function() return line_h.value end,
+    width = function() return area.value.w end,
+    anchor = "window",
 }
 local settings_cell, settings_button = cells.settings {
     awake = out,
     on_hold = hold,
-    line_h = function() return line_h.value end,
+    -- Over the tape, the line and its answer left in sight.
+    bottom = function() return look.margin_edge + look.cell_height + line_h.value + 4 end,
     -- The line's answer again, in the new angles or decimals.
     on_change = function()
         tell_settings()
@@ -388,6 +391,7 @@ return g.window {
         g.quit()
     end,
     g.capsule {
+        id = "window",
         grow = 1,
         radius = 0,
         fill = look.background,
@@ -414,7 +418,8 @@ return g.window {
         g.box {
             direction = "column",
             align = "stretch",
-            padding_x = cells.ROOM,
+            -- Its text where the tape's sums begin.
+            padding_x = look.margin_edge + look.gap,
             on_size = function(_: number, h: number) line_h.value = h end,
             padding_y = look.gap,
             gap = 4,
@@ -450,7 +455,7 @@ return g.window {
                     size = look.font_preview,
                     tabular = true,
                     ellipsize = "start",
-                    max_width = function() return math.max(60, area.value.w - cells.ROOM * 2) end,
+                    max_width = function() return math.max(60, area.value.w - (look.margin_edge + look.gap) * 2) end,
                     color = function()
                         local s = shown.value
                         if note.value == "" and s.refused ~= "" and s.of == line.value then return look.alert() end
@@ -459,10 +464,20 @@ return g.window {
                 },
             },
         },
-        keypad_cell,
-        keypad_button,
+        -- The keypad's button and the settings', in a row of their own
+        -- under the line, in the window's corners; they come with the
+        -- pointer, their room kept so nothing moves when they do.
+        g.box {
+            direction = "row",
+            justify = "between",
+            align = "center",
+            height = look.cell_height,
+            padding_x = look.margin_edge,
+            keypad_button,
+            settings_button,
+        },
+        keypad_popup,
         settings_cell,
-        settings_button,
         cells.entry_menu { area = function() return area.value end, copy = copy },
     },
 }

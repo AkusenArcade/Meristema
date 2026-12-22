@@ -37,7 +37,8 @@ Needs `genoma` and `libqalculate` (its `qalc`).
 follows, kept across restarts with the tape (`~/.local/state/meristema`).
 A line starting with `to` converts the last answer (`to cm`).
 
-With the pointer (or a touch) two buttons come beside the line: the keypad,
-for a touchscreen, bottom left; the settings, bottom right: angles in
+With the pointer (or a touch) two buttons come under the line: the keypad,
+for a touchscreen, bottom left, which opens under the window and stays open
+until it is closed; the settings, bottom right: angles in
 degrees or radians, how many decimals an answer shows, whether the tape is
 kept, and clearing it (put back until the next sum).

@@ -150,10 +150,12 @@ division by zero, a runaway) and compares answers, under `it_IT` and
   technical font at 15, faint, right-aligned under it. On Enter the preview
   becomes the tape's last answer: the same text moves up to its place,
   solid.
-- Keypad and settings buttons are round, 40, beside the line, which keeps
-  clear of them; they come only with the pointer or a touch (as Fitocromo's
-  controls), so a window at rest is tape and line. Their cells open above
-  the line, so what is typed and its answer stay in sight.
+- Keypad and settings buttons are round, 40, in a row of their own under
+  the line, in the window's corners, so the line's text starts where the
+  tape's sums do (Akusen, 2026-12-22); they come only with the pointer or a
+  touch, their room kept. The settings open above the line. The keypad is
+  a piece of the window: a popup under it, as wide as it, that stays open
+  until it is closed, across uses and restarts (config `keypad`).
 
 ## 6. Memory and speed
 
