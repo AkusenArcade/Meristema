@@ -2,8 +2,8 @@
 
 Status: planned 2026-12-22, with Akusen's four choices (§8). Phases 0
 (repo), 1 (engine), 2 (window), 3 (keypad, settings, the entry's menu) 4 (one
-window, Bioma's launcher: Bioma 8c51564) and 5 (glyph, PKGBUILD; the AUR
-after Akusen has used it) built the same day.
+window, Bioma's launcher: Bioma 8c51564) and 5 (glyph, AUR package) built the same day;
+1.0.0 released 2026-12-22.
 
 ## 1. What it is
 
@@ -196,4 +196,4 @@ frame.
 
 ## 9. Open
 
-- Publishing (GitHub repository, AUR) once Akusen has used it.
+Nothing.

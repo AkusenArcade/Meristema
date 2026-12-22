@@ -11,6 +11,14 @@ and its answer as you type it. Arithmetic, units, currencies, functions,
 variables, equations: everything [qalc](https://qalculate.github.io/)
 understands. Decimals are written as your system writes them (`LC_NUMERIC`).
 
+On Arch, from the AUR:
+
+```
+paru -S meristema     # or yay
+```
+
+Or for this user, from a clone:
+
 ```
 ./install.sh --here   # ~/.local: meristema and its desktop entry, running from this checkout
 meristema ["sum"]     # the sum goes on the tape; with a window open, there

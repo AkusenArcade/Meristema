@@ -7,7 +7,7 @@ arch=('any')
 url="https://github.com/AkusenArcade/Meristema"
 license=('MIT')
 # genoma draws the window; qalc (libqalculate) works the sums out.
-depends=('genoma>=0.1.45' 'libqalculate' 'hicolor-icon-theme')
+depends=('genoma>=0.1.46' 'libqalculate' 'hicolor-icon-theme')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
