@@ -1,0 +1,9 @@
+#!/bin/sh
+# Opens Meristema: the Genoma app in MERISTEMA_DIR (the package's by default).
+#
+#   meristema ["sum"]     the sum is written in the line, to go on from
+#
+# GENOMA names another genoma to run it with.
+dir="${MERISTEMA_DIR:-/usr/share/meristema}"
+run="${GENOMA:-genoma}"
+GENOMA_IPC=meristema MERISTEMA_ASK="$*" exec "$run" "$dir"

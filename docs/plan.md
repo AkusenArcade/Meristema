@@ -1,7 +1,7 @@
 # Meristema — plan
 
-Status: planned 2026-12-22, with Akusen's four choices (§8). Phase 1
-(engine) built the same day.
+Status: planned 2026-12-22, with Akusen's four choices (§8). Phases 0
+(repo), 1 (engine) and 2 (window) built the same day.
 
 ## 1. What it is
 
@@ -46,9 +46,10 @@ bottom-right). Floating cells cast `--shadow-float`.
 - **The tape**: newest at the bottom, next to the line. Each entry is the sum
   as typed (expressive font: it is what the person wrote) and its answer
   (technical font, larger: what the machine worked out). Clicking an entry's
-  answer puts it in the line at the caret; clicking the sum puts the sum
-  back. Up/Down walk the tape into the line. A right click or long press:
-  copy answer, copy sum, remove.
+  answer adds it at the line's end (a field's caret is not reachable from
+  Luau); clicking the sum puts the sum back in the line.
+  Up/Down walk the tape into the line. A right click or long press copies
+  the answer; removing one entry waits for phase 3's menu.
 - **`ans` and variables**: `ans` is the last answer, `x := 7` defines `x` for
   what follows, `f(x) := x^2` a function; all of qalc's syntax holds.
 - **Units and currencies**: `5 ft to cm`, `10 EUR to USD`, `100 km/h in m/s`.
