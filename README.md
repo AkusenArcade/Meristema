@@ -13,8 +13,10 @@ understands. Decimals are written as your system writes them (`LC_NUMERIC`).
 
 ```
 ./install.sh --here   # ~/.local: meristema and its desktop entry, running from this checkout
-meristema ["sum"]
+meristema ["sum"]     # the sum goes on the tape; with a window open, there
 ```
+
+In Bioma's launcher, Shift+Enter on a sum opens it here, to go on from.
 
 Needs `genoma` and `libqalculate` (its `qalc`).
 

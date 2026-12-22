@@ -343,6 +343,18 @@ end
 -- Asked from outside: `put` writes the line, `give` writes it and presses
 -- Enter. What the launcher (phase 4) and the tests use.
 g.ipc("meristema", {
+    -- `open TOKEN SUM`: a second `meristema` (or Bioma's launcher) asking
+    -- this window. TOKEN the launcher's activation token ("-" for none);
+    -- the sum, if any, is given as with Enter.
+    open = function(token: string, ...: string): string
+        local text = table.concat({ ... }, " ")
+        if text ~= "" then
+            set_line(text)
+            submit(text)
+        end
+        if token and token ~= "-" then g.activate(token) end
+        return "ok"
+    end,
     put = function(...: string): string
         set_line(table.concat({ ... }, " "))
         return "ok"
@@ -355,9 +367,13 @@ g.ipc("meristema", {
     end,
 })
 
+-- A sum the window was opened with goes on the tape, as with Enter.
 do
     local asked = g.env("MERISTEMA_ASK") or ""
-    if asked ~= "" then set_line(asked) end
+    if asked ~= "" then
+        set_line(asked)
+        submit(asked)
+    end
 end
 
 return g.window {

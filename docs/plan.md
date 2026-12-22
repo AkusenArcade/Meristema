@@ -1,8 +1,8 @@
 # Meristema — plan
 
 Status: planned 2026-12-22, with Akusen's four choices (§8). Phases 0
-(repo), 1 (engine), 2 (window) and 3 (keypad, settings, the entry's menu)
-built the same day.
+(repo), 1 (engine), 2 (window), 3 (keypad, settings, the entry's menu) and 4 (one
+window, Bioma's launcher: Bioma 8c51564) built the same day.
 
 ## 1. What it is
 
