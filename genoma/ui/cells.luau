@@ -1,5 +1,5 @@
 --!strict
--- What opens from the window: the keypad under it, from its button bottom
+-- What opens in the window: the keypad at its foot, from its button bottom
 -- left; the settings over the tape, from the round logo button bottom
 -- right; an entry's menu under the entry. Each grows from where it is asked
 -- (its height from 0, never a scale) and casts the floating shadow
@@ -78,11 +78,15 @@ end
 
 -- ---- The keypad ----------------------------------------------------------------
 --
--- A piece of the window under it (Akusen, 2026-12-22): a popup anchored
--- below the window, as wide as it, that grows down from its edge and stays
--- open until it is closed again, across uses and restarts (config "keypad").
+-- A piece of the window, at its foot (Akusen, 2026-12-22; a popup under it
+-- at first, which a tiled window had no room for). A floating window grows
+-- down by as much as the keypad takes and gives it back; a tiled one keeps
+-- its size, the tape giving way. It stays open until it is closed again,
+-- across uses and restarts (config "keypad").
 
-local KEY_H, KEY_GAP, KEY_PAD = 44, 6, 10
+local KEY_H, KEY_MIN, KEY_GAP = 44, 26, 6
+-- Over the line that parts it from the window's buttons, and under it.
+local KEY_PAD = look.margin_edge
 local KEYS = {
     { "(", ")", "^", "√", "⌫" },
     { "7", "8", "9", "÷", "π" },
@@ -92,61 +96,43 @@ local KEYS = {
 }
 -- What a key types, where it is not its label.
 local TYPES = { ["√"] = "sqrt(", ["÷"] = "/", ["×"] = "*", ["−"] = "-", ["π"] = "pi", ["to"] = " to " }
-M.KEYPAD_H = KEY_H * 5 + KEY_GAP * 4 + KEY_PAD * 2
--- The keypad's distance from the window, and the room its popup keeps
--- round it for its shadow: shorter than the floating one (0 24px 52px),
--- whose room below would push the keypad back over the line on a 1080
--- screen (the compositor slides a popup that does not fit; Akusen,
--- 2026-12-22). The window's own floating shadow is the compositor's.
-local KEYPAD_GAP = look.margin_edge
-local SHADOW_Y, SHADOW_BLUR = 8, 20
-local PAD_X, PAD_TOP, PAD_BOTTOM = SHADOW_BLUR, SHADOW_BLUR - SHADOW_Y, SHADOW_BLUR + SHADOW_Y
+local AROUND = KEY_GAP * 4 + KEY_PAD * 2 + 1
+M.KEYPAD_H = KEY_H * 5 + AROUND
 
--- Shown (the popup there) and grown (its keys out): apart, so it opens
--- from the window's edge and goes back into it before it leaves.
-local keypad_there = g.signal(false)
-local keypad_grown = g.signal(false)
-local keypad_leaving: any = nil
-local dismissed_once = false
-local function keypad_show()
-    if keypad_leaving then
-        keypad_leaving:stop()
-        keypad_leaving = nil
-    end
-    keypad_there.value = true
-    g.after(0, function() keypad_grown.value = true end)
+-- How far out it is, 0 to 1: the keypad's height and the window's follow
+-- the same number, so what is over it does not move while they grow.
+local out = g.animated(0)
+local keypad_on = g.signal(false)
+-- How much of it the window grows by, as it opened; the rest the tape gives.
+local grows = g.signal(0)
+
+-- `room`: how much taller the window may become (0 where its size is the
+-- compositor's).
+local function keypad_show(room: number)
+    grows.value = math.clamp(math.floor(room), 0, M.KEYPAD_H)
+    keypad_on.value = true
+    out:set(1, "cell_open")
 end
 local function keypad_hide()
-    keypad_grown.value = false
-    if keypad_leaving then keypad_leaving:stop() end
-    keypad_leaving = g.after(look.CLOSE, function()
-        keypad_leaving = nil
-        keypad_there.value = false
-    end)
+    keypad_on.value = false
+    out:set(0, "cell_close")
 end
-function M.keypad_open(): boolean return config.get("keypad") end
--- From what is seen: shown, it closes; not shown (closed, or taken away
--- by the compositor while it was meant open), it opens.
-function M.toggle_keypad()
-    local on = not g.untracked(function() return keypad_grown.value end)
+function M.toggle_keypad(room: number)
+    local on = not g.untracked(function() return keypad_on.value end)
     config.set("keypad", on)
-    if on then keypad_show() else keypad_hide() end
+    if on then keypad_show(room) else keypad_hide() end
 end
--- Open as Meristema starts, if it was left open: once the window is laid
--- out at its size (a popup asked before its window is mapped is lost, the
--- button lit over nothing: Akusen, 2026-12-22).
-local started = false
-function M.keypad_start()
-    if started then return end
-    started = true
-    if g.untracked(M.keypad_open) then g.after(0.1, keypad_show) end
+-- Open as Meristema starts, if it was left open.
+function M.keypad_start(room: number)
+    if g.untracked(function() return config.get("keypad") and not keypad_on.value end) then keypad_show(room) end
 end
--- Back after the compositor took it away (the window hidden and shown).
-function M.keypad_wake()
-    if config.get("keypad") and not g.untracked(function() return keypad_there.value end) then keypad_show() end
-end
+-- What the window adds to its size for it.
+function M.keypad_extends(): number return math.floor(out.value * grows.value + 0.5) end
+-- How much of the window it takes.
+local keypad_full: () -> number = function() return M.KEYPAD_H end
+function M.keypad_height(): number return math.floor(out.value * keypad_full() + 0.5) end
 
--- `t`: type(text), back(), enter(), width() (the window's).
+-- `t`: type(text), back(), enter(), tall() (a key's height).
 local function key(label: string, t: { [string]: any }): any
     local over = g.signal(false)
     local function shown(): string return if label == "decimal" then decimal.mark.value else label end
@@ -156,8 +142,11 @@ local function key(label: string, t: { [string]: any }): any
         role = "button",
         name = if label == "decimal" then "Decimal point" elseif label == "⌫" then "Delete" elseif label == "↵" then "Enter" else label,
         -- Five to a row, all alike, across the window's width.
-        width = function() return math.max(KEY_H, (t.width() - KEY_PAD * 2 - KEY_GAP * 4) / 5) end,
-        height = KEY_H,
+        -- (Their share of it, not a width worked out from it: that held the
+        -- window's content as wide as it had been, once it was narrower.)
+        width = 1,
+        grow = 1,
+        height = function() return t.tall() end,
         align = "center",
         justify = "center",
         radius = look.in_corner(KEY_PAD),
@@ -188,80 +177,60 @@ local function key(label: string, t: { [string]: any }): any
     }
 end
 
--- `t`: type(text), back(), enter(), awake(), on_hold(inside), width() (the
--- window's), anchor (the id of the node the window is). Gives the popup and
--- its button.
+-- `t`: type(text), back(), enter(), awake(), on_hold(inside), most() (what the window can give it, the tape gone), room()
+-- (how much taller the window may become). Gives the keypad and its button.
 function M.keypad(t: { [string]: any }): (any, any)
-    local rows: { any } = {}
+    -- In a window too short for it (a tile), its keys are shorter.
+    local function tall(): number
+        if grows.value > 0 then return KEY_H end
+        return math.clamp(math.floor((t.most() - AROUND) / 5), KEY_MIN, KEY_H)
+    end
+    t.tall = tall
+    keypad_full = function() return tall() * 5 + AROUND end
+    local rows: { [any]: any } = {
+        direction = "column",
+        align = "stretch",
+        padding_x = KEY_PAD,
+        gap = KEY_GAP,
+    }
     for _, labels in KEYS do
         local keys: { [any]: any } = { direction = "row", gap = KEY_GAP }
         for _, label in labels do table.insert(keys, key(label, t)) end
         table.insert(rows, g.box(keys))
     end
-    local pad: { [any]: any } = {
-        height = function() return if keypad_grown.value then M.KEYPAD_H else 0 end,
-        opacity = function() return if keypad_grown.value then 1 else 0 end,
-        transition = { height = "cell_open", opacity = "cell_open" },
-        width = function() return t.width() end,
+    local pad = g.box {
+        id = "keypad-keys",
+        height = M.keypad_height,
+        present = function() return out.value > 0 end,
         clip = true,
         direction = "column",
         align = "stretch",
-        justify = "end",
-        padding = KEY_PAD,
-        gap = KEY_GAP,
-        -- The window's own corners and ground: a piece of it.
-        radius = look.in_corner(0),
-        fill = look.background,
-        rim_top = look.rim,
-        rim_bottom = look.line,
-        shadow = shadow,
-        shadow_y = SHADOW_Y,
-        shadow_blur = SHADOW_BLUR,
-    }
-    for _, r in rows do table.insert(pad, r) end
-    local popup = g.popup {
-        anchor = t.anchor,
-        side = "bottom",
-        align = "center",
-        gap = 0,
-        grab = false,
-        offset = { x = 0, y = KEYPAD_GAP - PAD_TOP },
-        present = function() return keypad_there.value end,
-        -- Taken away by the compositor while meant open: asked again a
-        -- moment later, once (a compositor that closes it as its window
-        -- settles); after that, at the next touch of the window.
-        on_dismiss = function()
-            keypad_grown.value = false
-            keypad_there.value = false
-            if config.get("keypad") and not dismissed_once then
-                dismissed_once = true
-                g.after(0.3, M.keypad_wake)
-            end
-        end,
-        g.box {
-            width = function() return t.width() + PAD_X * 2 end,
-            height = M.KEYPAD_H + PAD_TOP + PAD_BOTTOM,
-            padding_x = PAD_X,
-            direction = "column",
-            align = "start",
-            g.box { height = PAD_TOP },
-            g.capsule(pad),
+        justify = "start",
+        g.box { height = KEY_PAD },
+        g.capsule {
+            height = look.thread,
+            radius = 0,
+            fill = look.line,
+            rim_top = look.CLEAR,
+            rim_bottom = look.CLEAR,
         },
+        g.box { height = KEY_PAD },
+        g.box(rows),
     }
     local button = ui.round {
         id = "keypad",
         name = "Keypad",
         glyph = "keypad",
-        lit = function() return keypad_grown.value end,
-        on_click = function() M.toggle_keypad() end,
+        lit = function() return keypad_on.value end,
+        on_click = function() M.toggle_keypad(t.room()) end,
         props = {
             backdrop_blur = look.glass_blur,
-            opacity = function() return if t.awake() or keypad_grown.value then 1 else 0 end,
+            opacity = function() return if t.awake() or keypad_on.value then 1 else 0 end,
             transition = { opacity = "ui_change" },
             on_hover = function(inside: boolean) t.on_hold(inside) end,
         },
     }
-    return popup, button
+    return pad, button
 end
 
 -- ---- The settings -----------------------------------------------------------------

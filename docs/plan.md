@@ -154,8 +154,12 @@ division by zero, a runaway) and compares answers, under `it_IT` and
   the line, in the window's corners, so the line's text starts where the
   tape's sums do (Akusen, 2026-12-22); they come only with the pointer or a
   touch, their room kept. The settings open above the line. The keypad is
-  a piece of the window: a popup under it, as wide as it, that stays open
-  until it is closed, across uses and restarts (config `keypad`).
+  a piece of the window, at its foot under a thread, that stays open until
+  it is closed, across uses and restarts (config `keypad`). A floating
+  window grows down by it (Genoma's `extend`), as far as its screen has
+  room, and gives it back; a tiled one, or any on Hyprland, keeps its size
+  and the tape gives way. (A popup under the window at first: on a tiled
+  one it had nowhere to go. Akusen, 2026-12-22.)
 
 ## 6. Memory and speed
 

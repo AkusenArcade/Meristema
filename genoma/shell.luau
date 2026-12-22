@@ -12,6 +12,9 @@ local config = require("core/config")
 local cells = require("ui/cells")
 
 local clipboard = require("@genoma/clipboard")
+local compositor = require("@genoma/compositor")
+
+local APP_ID = "dev.akusen.meristema"
 
 -- ---- The engines ---------------------------------------------------------------
 
@@ -184,7 +187,6 @@ local awake = g.signal(false)
 local held = g.signal(false)
 local sleeping: any = nil
 local function active()
-    cells.keypad_wake()
     if sleeping then sleeping:stop() end
     if not g.untracked(function() return awake.value end) then awake.value = true end
     sleeping = g.after(REST, function()
@@ -297,8 +299,41 @@ local tape_view = g.box {
 
 -- ---- The window ------------------------------------------------------------------
 
+-- This window, as the compositor has it (there is one: a second
+-- `meristema` sends its sum here).
+local function own(): any
+    for _, w in compositor.windows do
+        if w.app_id == APP_ID then return w end
+    end
+    return nil
+end
+-- Its size is its own only while it floats.
+local function floats(): boolean
+    local w = own()
+    return w ~= nil and w.floating
+end
+-- How much taller it may become: down to its screen's edge. Not at all on
+-- Hyprland, which keeps the size of a floating window to itself (it tells
+-- every window it is maximized): there the tape gives way.
+local function room(): number
+    return g.untracked(function(): number
+        local w = own()
+        if w == nil or not w.floating or compositor.name == "hyprland" then return 0 end
+        local at = compositor:layout(w.id)
+        if at == nil or at.y == nil then return math.huge end
+        local screen = w.output
+        for _, k in compositor:workspaces() do
+            if screen == nil and k.id == w.workspace then screen = k.output end
+        end
+        for _, o in g.outputs() do
+            if o.name == screen and o.height then return math.max(0, o.height - at.y - at.h) end
+        end
+        return math.huge
+    end)
+end
+
 -- The keypad types into the line, at its end.
-local keypad_popup, keypad_button = cells.keypad {
+local keypad, keypad_button = cells.keypad {
     type = function(text: string)
         walking = nil
         set_line(g.untracked(function() return line.value end) .. text)
@@ -311,14 +346,15 @@ local keypad_popup, keypad_button = cells.keypad {
     enter = function() submit(g.untracked(function() return line.value end)) end,
     awake = out,
     on_hold = hold,
-    width = function() return area.value.w end,
-    anchor = "window",
+    -- All but the line and the buttons.
+    most = function() return area.value.h - line_h.value - look.cell_height - look.margin_edge * 2 - look.thread end,
+    room = room,
 }
 local settings_cell, settings_button = cells.settings {
     awake = out,
     on_hold = hold,
     -- Over the tape, the line and its answer left in sight.
-    bottom = function() return look.margin_edge + look.cell_height + line_h.value + 4 end,
+    bottom = function() return look.margin_edge + cells.keypad_height() + look.cell_height + line_h.value + 4 end,
     -- The line's answer again, in the new angles or decimals.
     on_change = function()
         tell_settings()
@@ -379,13 +415,29 @@ do
     end
 end
 
+-- The keypad left open comes back once the compositor says whether the
+-- window floats, or after a moment where it does not say.
+local started = false
+local function start()
+    if started then return end
+    started = true
+    cells.keypad_start(room())
+end
+g.watch(function() return own() ~= nil and area.value.h > 0 end, function(known: boolean)
+    if known then g.after(0.1, start) end
+end)
+g.after(1, start)
+
 return g.window {
     title = "Meristema",
-    app_id = "dev.akusen.meristema",
-    -- With the keypad under it, both fit a 1080 screen (with a bar).
+    app_id = APP_ID,
+    -- With the keypad, it fits a 1080 screen (with a bar).
     width = 420,
     height = 440,
     min = { 360, 280 },
+    -- Taller by the keypad while it floats; tiled, its size is the
+    -- compositor's and the keypad takes the tape's room.
+    extend = function() return if floats() then { w = 0, h = cells.keypad_extends() } else nil end,
     on_close = function()
         main.stop()
         preview.stop()
@@ -405,7 +457,6 @@ return g.window {
         on_key = key,
         on_size = function(w: number, h: number)
             area.value = { w = w, h = h }
-            if w > 0 and h > 0 then cells.keypad_start() end
         end,
         on_move = function() active() end,
         on_press = function() active() end,
@@ -480,7 +531,7 @@ return g.window {
             keypad_button,
             settings_button,
         },
-        keypad_popup,
+        keypad,
         settings_cell,
         cells.entry_menu { area = function() return area.value end, copy = copy },
     },

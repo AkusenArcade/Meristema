@@ -17,7 +17,7 @@ M.defaults = {
     decimals = -1,
     -- The tape kept across restarts.
     keep = true,
-    -- The keypad open under the window, until it is closed again.
+    -- The keypad open at the foot of the window, until it is closed again.
     keypad = false,
 } :: { [string]: any }
 
