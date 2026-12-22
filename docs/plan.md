@@ -1,8 +1,9 @@
 # Meristema — plan
 
 Status: planned 2026-12-22, with Akusen's four choices (§8). Phases 0
-(repo), 1 (engine), 2 (window), 3 (keypad, settings, the entry's menu) and 4 (one
-window, Bioma's launcher: Bioma 8c51564) built the same day.
+(repo), 1 (engine), 2 (window), 3 (keypad, settings, the entry's menu) 4 (one
+window, Bioma's launcher: Bioma 8c51564) and 5 (glyph, PKGBUILD; the AUR
+after Akusen has used it) built the same day.
 
 ## 1. What it is
 
@@ -187,7 +188,10 @@ frame.
    language is English).
 4. **Bioma's launcher**: Enter copies as today; Shift+Enter or the row's
    action opens Meristema with the sum in the tape.
+5. **Glyph** (phase 5): a cell dividing, a ÷ inside it — the meristem's
+   division and the calculator's — on a teal tile (the suite's free colour:
+   Rizoma green, Floema amber, Fitocromo red).
 
 ## 9. Open
 
-- The glyph (phase 5).
+- Publishing (GitHub repository, AUR) once Akusen has used it.
