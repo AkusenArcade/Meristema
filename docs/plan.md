@@ -1,6 +1,7 @@
 # Meristema — plan
 
-Status: planned 2026-12-22, with Akusen's four choices (§8).
+Status: planned 2026-12-22, with Akusen's four choices (§8). Phase 1
+(engine) built the same day.
 
 ## 1. What it is
 
@@ -114,7 +115,8 @@ Checked by hand 2026-12-22 (qalc 5.13.1):
   qalc's data folder, shared with qalculate-gtk: a variable made there
   works here too.
 - **Decimals**: qalc already follows `LC_NUMERIC`. The window's tests run
-  with both locales.
+  with both locales. With a comma for decimals, `[1,2;3,4]` is two numbers
+  (1.2 and 3.4): qalc's own rule, kept; a matrix is written `[1 2; 3 4]`.
 - A qalc that dies is started again, and the definitions in the tape are
   replayed into it.
 
@@ -151,7 +153,8 @@ division by zero, a runaway) and compares answers, under `it_IT` and
 
 ## 6. Memory and speed
 
-Two qalc processes, ~25 MB each resident (to be measured at phase 1). They
+Two qalc processes, 32 MB each resident (measured 2026-12-22, after a
+currency conversion loaded the rates). They
 are started with the window and end with it; nothing runs without a
 window. A preview is asked 60 ms after the last key (timing set), never per
 frame.
