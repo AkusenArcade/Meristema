@@ -5,6 +5,7 @@
 --   tests/engine.sh            (both locales)
 local g = require("@genoma")
 local qalc = require("core/qalc")
+local decimal = require("core/decimal")
 
 local comma = (g.env("MERISTEMA_TEST_COMMA") or "") == "1"
 local function d(s: string): string return if comma then (string.gsub(s, "%.", ",")) else s end
@@ -30,6 +31,16 @@ check("preview ans", qalc.for_preview("ans*2 + answer", "21"), "(21)*2 + answer"
 check("preview to", qalc.for_preview("to cm", "5 ft"), "(5 ft) to cm")
 check("defines", qalc.defines("f(x) := x^2"), true)
 
+check("preview of an equation", qalc.for_preview("ans*2", "x = 9 or x = −9"), "ans*2")
+for typed, read in {
+    ["(3+5)*12.5"] = "(3+5)*12,5", ["12,5"] = "12,5", [".5+1"] = ",5+1", ["3.142"] = "3,142", ["1.5e3"] = "1,5e3",
+    ["1.234,5"] = "1234,5", ["1,234.5"] = "1234,5", ["1.234.567,89"] = "1234567,89", ["1.234.567"] = "1234567",
+    ["24.12.2026"] = "24.12.2026", ["0x1F.8"] = "0x1F.8", ["max(1.5;2)"] = "max(1,5;2)", ["x2.5"] = "x2.5", ["2.5kg to g"] = "2,5kg to g",
+} do
+    check(`comma reads {typed}`, decimal.read(typed, ","), read)
+    check(`point keeps {typed}`, decimal.read(typed, "."), typed)
+end
+
 local main = qalc.start("main")
 local preview = qalc.start("preview")
 
@@ -40,6 +51,11 @@ local cases: { { line: string, want: string?, ok: boolean, engine: any } } = {
     { line = "x^2", want = "49", ok = true, engine = main },
     { line = "sqrt(2)", want = d("1.414213562"), ok = true, engine = main },
     { line = "5 ft to cm", want = d("152.4") .. " cm", ok = true, engine = main },
+    { line = "(3 + 5) * 12.5", want = "100", ok = true, engine = main },
+    { line = "price := 18.50", want = d("18.5"), ok = true, engine = main },
+    { line = "price * 2", want = "37", ok = true, engine = main },
+    { line = d("0.5") .. " + 0.25", want = d("0.75"), ok = true, engine = main },
+    { line = "y^2 = 81", want = "y = 9 or y = −9", ok = true, engine = main },
     { line = "[1,2;3,4]", want = nil, ok = true, engine = main },
     { line = "1/0", want = nil, ok = false, engine = main },
     { line = "12", want = "12", ok = true, engine = main },

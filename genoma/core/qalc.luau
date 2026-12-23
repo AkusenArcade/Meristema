@@ -22,6 +22,7 @@
 -- keep theirs. Exchange rates and saved definitions stay in qalc's data
 -- folder, shared with them. Decimals follow LC_NUMERIC, as qalc does.
 local g = require("@genoma")
+local decimal = require("core/decimal")
 
 local M = {}
 
@@ -71,7 +72,7 @@ function M.defines(line: string): boolean return string.find(line, ":=", 1, true
 -- answer, and a line that starts with a conversion (`to cm`) converting it.
 function M.for_preview(line: string, last: string?): string
     local t = trim(line)
-    if not last or last == "" or string.find(last, "\n") then return t end
+    if not last or last == "" or string.find(last, "[\n=]") then return t end
     local lowered = string.lower(t)
     for _, lead in { "to ", "convert ", "->", "→" } do
         if string.sub(lowered, 1, #lead) == lead then return "(" .. last .. ") " .. t end
@@ -141,7 +142,8 @@ function M.start(name: string): any
         lines = {}
         while #out > 0 and out[1] == "" do table.remove(out, 1) end
         while #out > 0 and out[#out] == "" do table.remove(out) end
-        local text = table.concat(out, "\n")
+        -- The solutions of an equation come one to a line: one answer.
+        local text = string.gsub(table.concat(out, "\n"), " (%l+)\n", { ["or"] = " or ", ["and"] = " and " })
         if req.done then
             local ok = req.raw or M.understood(req.line, text)
             req.done({ text = text, ok = ok, reason = if ok then nil else "not understood" })
@@ -157,6 +159,8 @@ function M.start(name: string): any
     end
 
     local function on_line(line: string)
+        -- Names come in italics even with colours off.
+        line = string.gsub(line, "\27%[[%d;]*m", "")
         if string.sub(line, 1, 2) == "> " or line == ">" then
             local echo = string.sub(line, 3)
             local n = string.match(echo, "^#M(%d+)$")
@@ -195,7 +199,7 @@ function M.start(name: string): any
                 g.after(1, function()
                     if stopping then return end
                     launch()
-                    for i = #kept, 1, -1 do table.insert(queue, 1, { line = kept[i], raw = true }) end
+                    for i = #kept, 1, -1 do table.insert(queue, 1, { line = kept[i], raw = string.sub(kept[i], 1, 4) == "set " }) end
                     send()
                 end)
             end,
@@ -203,10 +207,11 @@ function M.start(name: string): any
     end
 
     send = function()
-        if busy or #queue == 0 or not process then return end
+        if busy or #queue == 0 or not process or not decimal.known() then return end
         local req = table.remove(queue, 1) :: Request
         count += 1
         req.tag = count
+        if not req.raw then req.line = decimal.read(req.line, g.untracked(function() return decimal.mark.value end)) end
         busy = req
         collecting = false
         lines = {}
@@ -259,6 +264,7 @@ function M.start(name: string): any
     end
 
     launch()
+    decimal.when(send)
     return self
 end
 
