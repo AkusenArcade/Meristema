@@ -29,7 +29,7 @@ local file = g.file { path = M.path, watch = false }
 do
     local loaded: { Entry } = {}
     if file.text then
-        local ok, parsed = pcall(g.parse_json, file.text)
+        local ok, parsed = pcall(g.json.decode, file.text)
         if ok and type(parsed) == "table" then
             for _, e in parsed do
                 if type(e) == "table" and type(e.sum) == "string" and type(e.answer) == "string" then
@@ -57,7 +57,7 @@ local function save()
             table.insert(out, { sum = e.sum, answer = e.answer, defines = e.defines or nil })
         end
         -- g.file makes the folder it is missing.
-        file:write(g.to_json(out, true))
+        file:write(g.json.encode(out, true))
     end)
 end
 
